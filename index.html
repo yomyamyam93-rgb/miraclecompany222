@@ -32,6 +32,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .rz{position:absolute;right:0;bottom:0;width:18px;height:18px;cursor:nwse-resize;touch-action:none;z-index:3;background:linear-gradient(135deg,transparent 55%,var(--mut) 55%,var(--mut) 62%,transparent 62%,transparent 72%,var(--mut) 72%,var(--mut) 79%,transparent 79%)}
 #info{position:absolute;right:10px;bottom:10px;background:var(--pan);border:1px solid var(--line);border-radius:6px;padding:7px 10px;font-size:12.5px;max-width:260px;display:none}
 #info b{font-size:13.5px}
+.dimL{background:#fff;color:#1f6fd1;border:1px solid #1f6fd1;border-radius:3px;font:600 11px/1.3 'Noto Sans KR',sans-serif;padding:0 4px;white-space:nowrap}.dimL.dr{color:#c8371e;border-color:#c8371e}.dimL.gp{background:#1f6fd1;color:#fff}
+#info input{font:inherit;font-size:13px;min-height:28px;padding:2px 4px;border:1px solid var(--line);border-radius:4px;margin:0 6px 0 3px}
+#drop{position:fixed;inset:0;background:rgba(31,111,209,.12);border:3px dashed #1f6fd1;display:none;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:#1f6fd1;z-index:20;pointer-events:none}#drop.on{display:flex}
 .gone{display:none!important}
 .view{position:absolute;inset:0;overflow:hidden;background:var(--bg)}
 #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:default}
@@ -60,12 +63,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
   <div class="wb"><div class="view" id="three"><div id="load">3D 불러오는 중…</div>
    <div class="hud gone" id="hud3">드래그: 돌리기 · 휠 버튼/우클릭 드래그: 이동 · 휠: 확대</div></div></div><div class="rz" aria-hidden="true"></div></section>
 </div>
+<div id="drop">모델 파일(.glb)을 놓으면 추가돼요</div>
 <div id="modal"><div class="box" id="mbox"></div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/lights/RectAreaLightUniformsLib.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/renderers/CSS2DRenderer.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/libs/meshopt_decoder.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/libs/fflate.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/EXRLoader.js"></script>
@@ -118,7 +123,7 @@ const CAT={
  person:{n:'사람 1700',w:460,d:260,h:1700,c:'person'},
  storage:{n:'수납장',w:2650,d:600,h:2400,c:'kit2'}
 };
-const COL2={desk:'#d9b68c',chair:'#3d5a80',table:'#c9a27a',sofa:'#7d8b6a',store:'#b9b4ab',part:'#8c939c',appl:'#59606a',plant:'#5f9a5a',kit:'#6b4a32',sofa2:'#e9e2d3',btable:'#1e1e1e',rtable:'#ebe8e1',person:'#9aa0a6',kit2:'#55585c'};
+const COL2={desk:'#d9b68c',chair:'#3d5a80',table:'#c9a27a',sofa:'#7d8b6a',store:'#b9b4ab',part:'#8c939c',appl:'#59606a',plant:'#5f9a5a',custom:'#aeb6c1',kit:'#6b4a32',sofa2:'#e9e2d3',btable:'#1e1e1e',rtable:'#ebe8e1',person:'#9aa0a6',kit2:'#55585c'};
 // ---------- 기본 안 ----------
 let uid=1;const nid=()=>'n'+(uid++)+'_'+Math.random().toString(36).slice(2,6);
 function mk(t,x,y,r=0,o={}){const c=CAT[t];return Object.assign({id:nid(),t,x,y,r,w:c.w,d:c.d},o)}
@@ -152,13 +157,14 @@ function oldPlan(){
 }
 // ---------- 상태 ----------
 let S={plans:{A:defPlan()},cur:'A',H:3500};
-const LAYOUT_SEED={"cols": [{"id": "n3_pzgx", "s": 600, "x": 0, "y": 14800}, {"id": "n4_0lce", "s": 600, "x": 7800, "y": 14800}, {"id": "n5_qqq5", "s": 600, "x": 15600, "y": 14800}, {"id": "n6_gp4m", "s": 600, "x": 23400, "y": 14800}, {"id": "n7_ircw", "s": 600, "x": 31200, "y": 14800}, {"id": "n8_11bs", "s": 300, "x": 3900, "y": 14800}, {"id": "n9_jh6o", "s": 300, "x": 11700, "y": 14800}, {"id": "n10_78hz", "s": 300, "x": 19500, "y": 14800}, {"id": "n11_sj4x", "s": 300, "x": 27300, "y": 14800}, {"id": "n12_artm", "s": 600, "x": 7800, "y": 4500}, {"id": "n13_rzoe", "s": 600, "x": 23400, "y": 4900}, {"id": "n14_uo94", "s": 600, "x": 23400, "y": 0}, {"id": "n15_t98p", "s": 600, "x": 31200, "y": 0}, {"id": "n16_ahdt", "s": 600, "x": 0, "y": 4500}, {"id": "n17_bq62", "s": 600, "x": 16600, "y": 4500}], "items": {"kitset1": [3125, 4825, 0], "lb1": [3900, 6200, 0], "lb2": [3900, 12850, 0], "person1": [2150, 8650, 270], "sofaA": [1750, 10750, 0], "sofaB": [500, 8550, 90], "sofaC": [3000, 9050, 270], "store2": [6175, 4800, 0], "table1": [5250, 9750, 270]}, "walls": [{"doors": [{"at": 5000, "w": 900}, {"at": 6900, "f": 1, "w": 900}], "id": "n1_u2zo", "k": "new", "t": 100, "x1": 7800, "x2": 7800, "y1": 4500, "y2": 14800}, {"doors": [], "id": "n2_ypd3", "k": "new", "t": 100, "x1": 0, "x2": 7800, "y1": 11300, "y2": 11300}]};if(LAYOUT_SEED){const p=S.plans.A;if(Array.isArray(LAYOUT_SEED.walls))p.walls=LAYOUT_SEED.walls;if(Array.isArray(LAYOUT_SEED.cols))p.cols=LAYOUT_SEED.cols;if(LAYOUT_SEED.items)p.items.forEach(it=>{const v=LAYOUT_SEED.items[it.id];if(v){it.x=v[0];it.y=v[1];it.r=v[2]}})}
+const LAYOUT_SEED={"cols": [{"id": "n3_pzgx", "s": 600, "x": 0, "y": 14800}, {"id": "n4_0lce", "s": 600, "x": 7800, "y": 14800}, {"id": "n5_qqq5", "s": 600, "x": 15600, "y": 14800}, {"id": "n6_gp4m", "s": 600, "x": 23400, "y": 14800}, {"id": "n7_ircw", "s": 600, "x": 31200, "y": 14800}, {"id": "n8_11bs", "s": 300, "x": 3900, "y": 14800}, {"id": "n9_jh6o", "s": 300, "x": 11700, "y": 14800}, {"id": "n10_78hz", "s": 300, "x": 19500, "y": 14800}, {"id": "n11_sj4x", "s": 300, "x": 27300, "y": 14800}, {"id": "n12_artm", "s": 600, "x": 7800, "y": 4500}, {"id": "n13_rzoe", "s": 600, "x": 23400, "y": 4900}, {"id": "n14_uo94", "s": 600, "x": 23400, "y": 0}, {"id": "n15_t98p", "s": 600, "x": 31200, "y": 0}, {"id": "n16_ahdt", "s": 600, "x": 0, "y": 4500}, {"id": "n17_bq62", "s": 600, "x": 16600, "y": 4500}], "items": {"kitset1": [3125, 4825, 0], "lb1": [3900, 6200, 0], "lb2": [3900, 12850, 0], "person1": [2150, 8650, 270], "sofaA": [1750, 10750, 0], "sofaB": [500, 8550, 90], "sofaC": [3000, 9050, 270], "store2": [6175, 4800, 0], "table1": [5250, 9750, 270]}, "walls": [{"doors": [{"at": 5000, "w": 900}, {"at": 6900, "f": 1, "w": 900}], "id": "n1_u2zo", "k": "new", "t": 100, "x1": 7800, "x2": 7800, "y1": 4500, "y2": 14800}, {"doors": [], "id": "n2_ypd3", "k": "new", "t": 100, "x1": 0, "x2": 7800, "y1": 11300, "y2": 11300}]};if(LAYOUT_SEED){const p=S.plans.A;if(LAYOUT_SEED.fixDoors)FIX.forEach(w=>{const a=LAYOUT_SEED.fixDoors[w.id];if(Array.isArray(a))(w.doors||[]).forEach((dr,i)=>{if(+a[i]>=0)dr.at=+a[i]})});if(Array.isArray(LAYOUT_SEED.walls))p.walls=LAYOUT_SEED.walls;if(Array.isArray(LAYOUT_SEED.cols))p.cols=LAYOUT_SEED.cols;if(LAYOUT_SEED.items)p.items.forEach(it=>{const v=LAYOUT_SEED.items[it.id];if(v){it.x=v[0];it.y=v[1];it.r=v[2]}})}
 const GKEY='office3f-geom-v1';
 const IKEY='office3f-items-v1';try{const o=JSON.parse(localStorage.getItem(IKEY));if(o)S.plans.A.items.forEach(it=>{const v=o[it.id];if(v){it.x=v[0];it.y=v[1];it.r=v[2]}})}catch(e){}
 try{const g=JSON.parse(localStorage.getItem(GKEY));if(g&&Array.isArray(g.walls)&&Array.isArray(g.cols)){S.plans.A.walls=g.walls;S.plans.A.cols=g.cols}}catch(e){}
 let sel=null,mode='sel',draft=null,showBg=false,hist=[];
 const P=()=>S.plans[S.cur];
-const layout=()=>{const o={};P().items.forEach(it=>o[it.id]=[it.x,it.y,it.r]);return{walls:P().walls,cols:P().cols,items:o}};
+const DEF_IDS=new Set(defPlan().items.map(i=>i.id));
+const layout=()=>{const o={},cu=[];P().items.forEach(it=>{if(it.t.startsWith('c_')||!DEF_IDS.has(it.id))cu.push({id:it.id,t:it.t,x:it.x,y:it.y,r:it.r,w:it.w,d:it.d,h:it.h||null,text:it.text||null});else o[it.id]=[it.x,it.y,it.r,it.w,it.d,it.h||null]});return{walls:P().walls,cols:P().cols,items:o,custom:cu,fixDoors:Object.fromEntries(FIX.map(w=>[w.id,(w.doors||[]).map(d=>d.at)]))}};
 let DBREF=null,dbBusy=false,dbAgain=false,dbTimer=0,edited=false;
 const svMsg=t=>{const e=$('sv');if(e)e.textContent=t};
 async function dbFlush(){if(!DBREF)return;if(dbBusy){dbAgain=true;return}dbBusy=true;try{await DBREF.set(JSON.parse(JSON.stringify(layout())));svMsg('저장됨')}catch(e){svMsg('서버 저장 실패 · 이 브라우저에만 저장')}dbBusy=false;if(dbAgain){dbAgain=false;dbFlush()}}
@@ -166,8 +172,29 @@ const save=()=>{edited=true;try{const L=layout();localStorage.setItem(GKEY,JSON.
 let TEXREF=null;
 function setFloorTex(url,tile,persist,reset){FLOOR_TILE=tile;if(!TX){return}const apply=t=>{t.repeat.set(1/tile,1/tile)};if(url){const t=new THREE.TextureLoader().load(url,()=>{dirty3=true});t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=16;TX.floor=t;TX.floorN.repeat.set(1/tile,1/tile);if(url!==FLOOR_IMG)TX.floorN=TX.floorN;}apply(TX.floor);TX.floorN.repeat.set(1/tile,1/tile);dirty3=true;
  if(persist&&TEXREF){(reset?TEXREF.delete():TEXREF.set({tile,img:url&&url!==FLOOR_IMG?url:null})).then(()=>svMsg('저장됨')).catch(()=>svMsg('텍스처 저장 실패'))}}
-function applyLayout(d){if(!d)return;if(Array.isArray(d.walls))P().walls=JSON.parse(JSON.stringify(d.walls));if(Array.isArray(d.cols))P().cols=JSON.parse(JSON.stringify(d.cols));if(d.items)P().items.forEach(it=>{const v=d.items[it.id];if(Array.isArray(v)){it.x=+v[0];it.y=+v[1];it.r=+v[2]||0}});sel=null;draw();dirty3=true;props()}
-(async()=>{try{const db=window.claude&&window.claude.use?await window.claude.use('db'):null;if(!db){svMsg('이 브라우저에만 저장');return}const ref=db.doc('layout/main');const snap=await ref.get();DBREF=ref;
+let ASSETS=null,MODREF=null;
+function regModel(id,m){if(!m||!Array.isArray(m.parts))return;const t='c_'+id;CAT[t]={n:String(m.name||'모델').slice(0,40),w:+m.w||1000,d:+m.d||1000,h:+m.h||1000,c:'custom'};MODEL_SRC[t]={parts:m.parts.map(p=>'/_blob/'+String(p).replace(/[^a-zA-Z0-9_-]/g,'')),rotY:0};if(typeof loadModels==='function'&&TX)loadModels()}
+const fileB64=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=rej;r.readAsDataURL(f)});
+async function addModelFile(file){
+ if(!ASSETS||!MODREF){modal('<h2 style="margin:0 0 6px;font-size:16px">여기서는 모델을 올릴 수 없어요</h2><p class="note">claude.ai 아티팩트 링크에서 열었을 때만 올라가요.</p>');return}
+ modal('<p class="note">모델 크기를 재는 중…</p>');let sz;
+ try{const buf=await file.arrayBuffer();const L=new THREE.GLTFLoader();if(window.MeshoptDecoder)L.setMeshoptDecoder(window.MeshoptDecoder);const cib=window.createImageBitmap;let g;try{window.createImageBitmap=undefined;g=await new Promise((res,rej)=>L.parse(buf,'',res,rej))}finally{window.createImageBitmap=cib}
+  const bx=new THREE.Box3().setFromObject(g.scene);sz=bx.getSize(new THREE.Vector3())}catch(e){modal('<h2 style="margin:0 0 6px;font-size:16px">모델을 읽지 못했어요</h2><p class="note">.glb 파일인지 확인해 주세요.</p>');return}
+ const base=file.name.replace(/\.[^.]+$/,''),W0=Math.round(sz.x*1000),D0=Math.round(sz.z*1000),H0=Math.round(sz.y*1000);
+ modal(`<h2 style="margin:0 0 6px;font-size:16px">모델 추가</h2><p class="note">원본 크기 ${fmt(W0)} × ${fmt(D0)} × 높이 ${fmt(H0)} (원본 단위를 m로 본 값)</p>
+ <div class="row"><label>이름 <input id="mN" value="${esc(base)}" style="font-size:16px;min-height:34px;width:220px"></label></div>
+ <div class="row"><label>가로 <input id="mW" type="number" value="${W0}" style="font-size:16px;min-height:34px;width:100px"></label><label>깊이 <input id="mD" type="number" value="${D0}" style="font-size:16px;min-height:34px;width:100px"></label><label>높이 <input id="mH" type="number" value="${H0}" style="font-size:16px;min-height:34px;width:100px"></label> mm</div>
+ <div class="row"><label><input id="mK" type="checkbox" checked> 비율 유지</label></div><div class="row"><button id="mA" class="pri">추가</button></div><p class="note" id="mM"></p>`);
+ const ids=['mW','mD','mH'],o=[W0,D0,H0];ids.forEach((id,i)=>$(id).addEventListener('input',e=>{if(!$('mK').checked)return;const v=+e.target.value;if(!(v>0)||!o[i])return;const k=v/o[i];ids.forEach((j,n)=>{if(n!==i)$(j).value=Math.round(o[n]*k)})}));
+ $('mA').onclick=async()=>{const w=Math.max(10,+$('mW').value||W0),d=Math.max(10,+$('mD').value||D0),h=Math.max(10,+$('mH').value||H0),name=($('mN').value||base).slice(0,40);$('mA').disabled=true;
+  try{$('mM').textContent='파일 준비 중…';const b64=await fileB64(file);const CH=12000000,n=Math.ceil(b64.length/CH),parts=[];
+   for(let i=0;i<n;i++){$('mM').textContent=`업로드 중 ${i+1}/${n}`;const r=await ASSETS.upload(new Blob([b64.slice(i*CH,(i+1)*CH)],{type:'text/plain'}));parts.push(r.id)}
+   $('mM').textContent='저장 중…';const id=Date.now().toString(36);const m={name,parts,w,d,h};const cur=await MODREF.get();const data=cur.exists?JSON.parse(JSON.stringify(cur.data())):{list:{}};data.list=data.list||{};data.list[id]=m;await MODREF.set(data);
+   regModel(id,m);push();const it={id:'c'+id,t:'c_'+id,x:snap(inPoly(wx(W/2),wy(H/2))?wx(W/2):9000),y:snap(inPoly(wx(W/2),wy(H/2))?wy(H/2):9000),r:0,w,d,h};P().items.push(it);sel={id:it.id};changed();props();$('modal').classList.remove('on')}
+  catch(e){$('mA').disabled=false;$('mM').textContent='업로드에 실패했어요: '+(e&&e.code||e&&e.message||'알 수 없음')}}}
+function applyLayout(d){if(!d)return;if(d.fixDoors)FIX.forEach(w=>{const a=d.fixDoors[w.id];if(Array.isArray(a))(w.doors||[]).forEach((dr,i)=>{if(+a[i]>=0)dr.at=+a[i]})});if(Array.isArray(d.walls))P().walls=JSON.parse(JSON.stringify(d.walls));if(Array.isArray(d.cols))P().cols=JSON.parse(JSON.stringify(d.cols));if(d.items)P().items.forEach(it=>{const v=d.items[it.id];if(Array.isArray(v)){it.x=+v[0];it.y=+v[1];it.r=+v[2]||0;if(+v[3]>0)it.w=+v[3];if(+v[4]>0)it.d=+v[4];if(+v[5]>0)it.h=+v[5]}});if(Array.isArray(d.custom))d.custom.forEach(c=>{if(!CAT[c.t]||P().items.some(i=>i.id===c.id))return;P().items.push({id:String(c.id),t:c.t,x:+c.x,y:+c.y,r:+c.r||0,w:+c.w||CAT[c.t].w,d:+c.d||CAT[c.t].d,h:+c.h||CAT[c.t].h,text:c.text})});sel=null;draw();dirty3=true;props()}
+(async()=>{try{const db=window.claude&&window.claude.use?await window.claude.use('db'):null;if(!db){svMsg('이 브라우저에만 저장');return}try{ASSETS=await window.claude.use('assets')}catch(e){}MODREF=db.doc('layout/models');try{const ms=await MODREF.get();if(ms.exists){const l=(ms.data()||{}).list||{};Object.entries(l).forEach(([id,m])=>regModel(id,m))}}catch(e){}
+ const ref=db.doc('layout/main');const snap=await ref.get();DBREF=ref;
  if(snap.exists&&!edited){applyLayout(snap.data());svMsg('저장됨')}else{await dbFlush()}
  TEXREF=db.doc('layout/floortex');try{const ts=await TEXREF.get();if(ts.exists){const d=ts.data();const wait=()=>{if(TX)setFloorTex(d.img||null,+d.tile||2.0,false);else setTimeout(wait,300)};wait()}}catch(e){}}catch(e){svMsg('이 브라우저에만 저장')}})();
 const push=()=>{hist.push(JSON.stringify(S));if(hist.length>60)hist.shift()};
@@ -255,7 +282,7 @@ function draw(){if(!W)return;cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W
  cx.fillStyle=css('--ink');cx.fillRect(W-14-5000*k,H-18,5000*k,3);cx.font='11px sans-serif';cx.textAlign='right';cx.fillText('5m',W-14,H-24)}
 // ---------- 포인터 ----------
 let drag=null;
-function hit(x,y){const col=P().cols.slice().reverse().find(c=>Math.abs(x-c.x)<=c.s/2+4/k&&Math.abs(y-c.y)<=c.s/2+4/k);if(col)return{col};const it=P().items.slice().reverse().find(i=>{const b=bb(i);return x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]});
+function hit(x,y){const col=P().cols.slice().reverse().find(c=>Math.abs(x-c.x)<=c.s/2+4/k&&Math.abs(y-c.y)<=c.s/2+4/k);if(col)return{col};for(const w of allWalls()){const g=wg(w);for(const d of (w.doors||[])){const s_=(x-w.x1)*g.ux+(y-w.y1)*g.uy,q=(x-w.x1)*g.nx+(y-w.y1)*g.ny-g.o;if(s_>=d.at-4/k&&s_<=d.at+d.w+4/k&&Math.abs(q)<=Math.max(w.t,d.w*.6)+4/k&&Math.abs(q)<=d.w)return{door:d,w}}}const it=P().items.slice().reverse().find(i=>{const b=bb(i);return x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]});
  const tol=8/k;const sw=sel&&P().walls.find(w=>w.id===sel.id);if(sw){if(Math.hypot(x-sw.x1,y-sw.y1)<tol*1.4)return{w:sw,end:1};if(Math.hypot(x-sw.x2,y-sw.y2)<tol*1.4)return{w:sw,end:2}}
  const nw=P().walls.find(w=>segD(x,y,w)<w.t/2+tol);if(nw&&!(it&&CAT[it.t].c!=='label'&&segD(x,y,nw)>w2(nw)))return{w:nw};if(it)return{it};
  const fw=FIX.find(w=>segD(x,y,w)<w.t+tol);if(fw)return{w:fw};return null}
@@ -265,17 +292,20 @@ cv.addEventListener('pointerdown',e=>{cv.focus();cv.setPointerCapture(e.pointerI
  if(mode==='wall'){const p=[snap(x,100),snap(y,100)];if(!draft)draft={x1:p[0],y1:p[1],x2:p[0],y2:p[1]};else{if(Math.hypot(draft.x2-draft.x1,draft.y2-draft.y1)>200){push();const w={id:nid(),x1:draft.x1,y1:draft.y1,x2:draft.x2,y2:draft.y2,t:100,k:'new',doors:[]};P().walls.push(w);sel={id:w.id}}draft=null;setMode('sel');changed();props()}draw();return}
  const h=hit(x,y);
  if(e.button===1){e.preventDefault();sel=null;drag={k:'pan',px,py,ox,oy}}
+ else if(h?.door){sel={id:h.w.id,door:h.w.doors.indexOf(h.door)};drag={k:'door',o:h.door,w:h.w,sx:x,sy:y,moved:false}}
  else if(h?.col){sel={id:h.col.id};drag={k:'it',o:h.col,sx:x,sy:y,x0:h.col.x,y0:h.col.y,moved:false}}
  else if(h?.it){sel={id:h.it.id};drag={k:'it',o:h.it,sx:x,sy:y,x0:h.it.x,y0:h.it.y,moved:false}}
  else if(h?.w){sel={id:h.w.id};if(h.w.k==='new')drag={k:h.end?'end':'wall',end:h.end,o:h.w,sx:x,sy:y,c:{...h.w},moved:false}}
  else{sel=null;drag={k:'pan',px,py,ox,oy}}
  props();draw()});
-cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,x=wx(px),y=wy(py);
+let CLIP=null,MW=null;cv.addEventListener('pointerleave',()=>{MW=null});
+cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,x=wx(px),y=wy(py);MW=[x,y];
  if(mode==='wall'&&draft){let X=snap(x,100),Y=snap(y,100);if(Math.abs(X-draft.x1)>Math.abs(Y-draft.y1))Y=draft.y1;else X=draft.x1;draft.x2=X;draft.y2=Y;draw();return}
  if(!drag)return;
  if(drag.k==='pan'){ox=drag.ox+px-drag.px;oy=drag.oy+py-drag.py;draw();return}
  const dx=x-drag.sx,dy=y-drag.sy;if(!drag.moved&&Math.hypot(dx,dy)*k<3)return;if(!drag.moved){push();drag.moved=true}
- if(drag.k==='it'){drag.o.x=snap(drag.x0+dx);drag.o.y=snap(drag.y0+dy)}
+ if(drag.k==='door'){const w=drag.w,g=wg(w),s_=(x-w.x1)*g.ux+(y-w.y1)*g.uy;drag.o.at=Math.max(0,Math.min(g.L-drag.o.w,snap(s_-drag.o.w/2)))}
+ else if(drag.k==='it'){drag.o.x=snap(drag.x0+dx);drag.o.y=snap(drag.y0+dy)}
  else if(drag.k==='wall'){const c=drag.c,hz=c.y1===c.y2,vt=c.x1===c.x2;const ddx=vt||!hz?snap(dx):0,ddy=hz||!vt?snap(dy):0;Object.assign(drag.o,{x1:c.x1+(hz&&!vt?0:ddx),x2:c.x2+(hz&&!vt?0:ddx),y1:c.y1+(vt&&!hz?0:ddy),y2:c.y2+(vt&&!hz?0:ddy)})}
  else if(drag.k==='end'){const c=drag.c;let X=snap(x),Y=snap(y);const ox_=drag.end===1?c.x2:c.x1,oy_=drag.end===1?c.y2:c.y1;if(Math.abs(X-ox_)<250)X=ox_;if(Math.abs(Y-oy_)<250)Y=oy_;if(drag.end===1){drag.o.x1=X;drag.o.y1=Y}else{drag.o.x2=X;drag.o.y2=Y}}
  draw();props(true)});
@@ -295,6 +325,8 @@ function setMode(m){mode=m;draft=null}
 document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(walking&&/^(KeyW|KeyA|KeyS|KeyD|ArrowUp|ArrowDown|ArrowLeft|ArrowRight)$/.test(e.code)){keys[e.code]=performance.now();e.preventDefault();return}
  if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo();return}
  if((e.ctrlKey||e.metaKey)&&e.key==='d'){e.preventDefault();dup();return}
+ if((e.ctrlKey||e.metaKey)&&(e.key==='c'||e.key==='C')){const it=selItem();if(it){CLIP=JSON.parse(JSON.stringify(it));e.preventDefault()}return}
+ if((e.ctrlKey||e.metaKey)&&(e.key==='v'||e.key==='V')){if(CLIP){e.preventDefault();push();const n=JSON.parse(JSON.stringify(CLIP));n.id=nid();const inside=MW&&inPoly(MW[0],MW[1]);n.x=inside?snap(MW[0]):n.x+500;n.y=inside?snap(MW[1]):n.y+500;if(!inside){CLIP.x=n.x;CLIP.y=n.y}P().items.push(n);sel={id:n.id};changed();props()}return}
  if(e.key==='Escape'){setMode('sel');sel=null;props();draw()}
  if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();del()}
  if(e.key==='r'||e.key==='R')rot();
@@ -304,11 +336,12 @@ const clearKeys=()=>{for(const c in keys)delete keys[c]};addEventListener('blur'
 function undo(){const s=hist.pop();if(!s)return;S=JSON.parse(s);sel=null;changed();props()}
 // ---------- 속성 패널 ----------
 function props(){const el=$('info');const it=selItem(),co=selCol(),w=selWall();let h='';
- if(it){const c=CAT[it.t];h=`<b>${esc(c.c==='label'?(it.text||''):c.n)}</b>${c.c==='label'?'':`<br>${fmt(it.w)}×${fmt(it.d)}mm · ${it.r}°`}<br>중심 X ${fmt(it.x)} · Y ${fmt(it.y)}${c.c==='label'?'':'<div class="row" style="margin:6px 0 0"><button id="iR">90° 돌리기 (R)</button></div>'}`}
+ if(it){const c=CAT[it.t];h=`<b>${esc(c.c==='label'?(it.text||''):c.n)}</b>${c.c==='label'?'':`<br>${fmt(it.w)}×${fmt(it.d)}mm · ${it.r}°`}<br>중심 X ${fmt(it.x)} · Y ${fmt(it.y)}${c.c==='label'?'':`<div class="row" style="margin:6px 0 0;align-items:center">가로<input id="zW" type="number" value="${it.w}" style="width:72px">깊이<input id="zD" type="number" value="${it.d}" style="width:72px">${MODEL_SRC[it.t]?`높이<input id="zH" type="number" value="${it.h||c.h}" style="width:72px">`:''}</div><div class="row" style="margin:6px 0 0"><button id="iR">90° 돌리기 (R)</button></div>`}`}
  else if(co)h=`<b>기둥 ${co.s}×${co.s}</b><br>중심 X ${fmt(co.x)} · Y ${fmt(co.y)}<br>방향키로 50mm씩(Shift 500mm) 옮겨져요`;
+ else if(w&&sel.door!=null&&w.doors[sel.door]){const d=w.doors[sel.door],g=wg(w);h=`<b>문 ${d.w}mm</b><br>벽 끝에서 ${fmt(d.at)}mm · 반대쪽 끝까지 ${fmt(g.L-d.at-d.w)}mm<br>벽을 따라 끌어서 옮겨요`}
  else if(w){const g=wg(w);h=`<b>${w.k==='new'?'새로 세울 벽':w.k==='glass'?'창(커튼월)':'기존 벽'}</b><br>길이 ${fmt(g.L)}mm · 두께 ${w.t}mm`}
  
- el.innerHTML=h;el.style.display=h?'block':'none';const ib=$('iR');if(ib)ib.onclick=rot}
+ el.innerHTML=h;el.style.display=h?'block':'none';const ib=$('iR');if(ib)ib.onclick=rot;if(it)[['zW','w'],['zD','d'],['zH','h']].forEach(([id,k])=>{const e=$(id);if(e)e.addEventListener('change',()=>{const v=+e.value;if(v>=10){push();it[k]=v;changed();props()}})})}
 // ---------- 상단·창 ----------
 function renderSum(){return;const p=P();const d=p.items.filter(i=>CAT[i.t].c==='desk').length;$('sum').textContent=`바닥 약 ${area().toFixed(0)}㎡ (${(area()/3.3058).toFixed(0)}평) · 천장 ${(S.H/1000).toFixed(2)}m`+(d?` · 책상 ${d}개`:'')}
 $('undo').onclick=undo;
@@ -337,13 +370,18 @@ document.querySelectorAll('.win').forEach(el=>{const id=el.id;
  el.querySelector('.cls').onclick=()=>{lay[id].on=0;applyLay()}});
 ['wPlan','w3'].forEach(id=>$('t_'+id).onclick=()=>{lay[id].on=lay[id].on?0:1;if(lay[id].on){clampL(lay[id]);$(id).style.zIndex=++zTop}applyLay()});
 $('arr').onclick=()=>{lay=defLay();applyLay();setTimeout(fit,30)};
+{let dc=0;const isF=e=>e.dataTransfer&&[...e.dataTransfer.types].includes('Files');
+ document.addEventListener('dragenter',e=>{if(!isF(e))return;e.preventDefault();dc++;$('drop').classList.add('on')});
+ document.addEventListener('dragleave',e=>{if(!isF(e))return;dc=Math.max(0,dc-1);if(!dc)$('drop').classList.remove('on')});
+ document.addEventListener('dragover',e=>{if(isF(e))e.preventDefault()});
+ document.addEventListener('drop',e=>{if(!isF(e))return;e.preventDefault();dc=0;$('drop').classList.remove('on');const f=[...e.dataTransfer.files].find(f=>/\.glb$/i.test(f.name));if(f)addModelFile(f);else modal('<p class="note">.glb 파일만 넣을 수 있어요.</p>')})}
 addEventListener('resize',()=>{['wPlan','w3'].forEach(id=>clampL(lay[id]));applyLay()});
 const modal=(html)=>{$('mbox').innerHTML=html+'<div class="row"><button id="mC">닫기</button></div>';$('modal').classList.add('on');$('mC').onclick=()=>$('modal').classList.remove('on')};
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal')$('modal').classList.remove('on')});
 $('img').onclick=()=>{draw();const a=cv.toDataURL('image/png');let b='';if(R3){R3.render(scene,cam);b=R3.domElement.toDataURL('image/png')}
  modal(`<h2 style="margin:0 0 6px;font-size:16px">이미지</h2><p class="note">이미지를 우클릭해 '이미지를 다른 이름으로 저장'하세요. 지금 화면 그대로 찍혀요(확대·각도를 먼저 맞추세요).</p><div style="font-weight:700">평면</div><img src="${a}" alt="평면 이미지">${b?`<div style="font-weight:700">3D</div><img src="${b}" alt="3D 이미지">`:'<p class="note">3D 이미지는 3D 화면을 한 번 연 뒤에 나와요.</p>'}`)};
 // ---------- 3D ----------
-let HEMI=null,ENVHDR=null,NR=true,R3=null,scene,cam,ctl,grp,ceil,TX=null,ENV=null,cubeRT,cubeCam,FLR=null,dirty3=true,walking=false,walker=null,keys={},yaw=0,pitch=0;
+let LR=null,DIM=null,HEMI=null,ENVHDR=null,NR=true,R3=null,scene,cam,ctl,grp,ceil,TX=null,ENV=null,cubeRT,cubeCam,FLR=null,dirty3=true,walking=false,walker=null,keys={},yaw=0,pitch=0;
 function init3(){if(R3||!window.THREE)return;const host=$('three');$('load')?.remove();
  THREE.ColorManagement.legacyMode=false;if(THREE.RectAreaLightUniformsLib)THREE.RectAreaLightUniformsLib.init();R3=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R3.outputEncoding=THREE.sRGBEncoding;R3.toneMapping=THREE.ACESFilmicToneMapping;R3.toneMappingExposure=1.15;R3.setPixelRatio(Math.min(1.5,window.devicePixelRatio||1));R3.shadowMap.enabled=true;R3.shadowMap.type=THREE.PCFSoftShadowMap;host.prepend(R3.domElement);
  scene=new THREE.Scene();scene.background=new THREE.Color(0xdde1e4);
@@ -352,9 +390,10 @@ function init3(){if(R3||!window.THREE)return;const host=$('three');$('load')?.re
  cubeRT=new THREE.WebGLCubeRenderTarget(256,{encoding:THREE.sRGBEncoding});cubeCam=new THREE.CubeCamera(.1,80,cubeRT);cubeCam.position.set(12,1.3,9.5);scene.add(cubeCam);
  try{const pm=new THREE.PMREMGenerator(R3);ENV=pm.fromScene(new THREE.RoomEnvironment(),0.04).texture}catch(e){}
  initRefl();loadHDRI();grp=new THREE.Group();scene.add(grp);ceil=new THREE.Group();scene.add(ceil);camPreset(1);
- new ResizeObserver(()=>{const r=host.getBoundingClientRect();if(!r.width||!r.height)return;R3.setSize(r.width,r.height,false);R3.domElement.style.width='100%';R3.domElement.style.height='100%';cam.aspect=r.width/r.height;cam.updateProjectionMatrix();NR=true}).observe(host);
+ new ResizeObserver(()=>{const r=host.getBoundingClientRect();if(!r.width||!r.height)return;R3.setSize(r.width,r.height,false);R3.domElement.style.width='100%';R3.domElement.style.height='100%';cam.aspect=r.width/r.height;cam.updateProjectionMatrix();if(LR)LR.setSize(r.width,r.height);NR=true}).observe(host);
+ if(THREE.CSS2DRenderer){LR=new THREE.CSS2DRenderer();Object.assign(LR.domElement.style,{position:'absolute',inset:'0',pointerEvents:'none'});host.appendChild(LR.domElement)}DIM=new THREE.Group();scene.add(DIM);
  R3.shadowMap.autoUpdate=false;ctl.addEventListener('change',()=>{NR=true});
- let last=performance.now();const loop=t=>{const dt=Math.min(.05,(t-last)/1000);last=t;if(dirty3){build();dirty3=false;tuneEnv();R3.shadowMap.needsUpdate=true;captureEnv();NR=true}let moved=false;if(walking){moved=walkStep(dt)}else{moved=ctl.update()}if(moved||NR){NR=false;ceil.visible=cam.position.y<S.H/1000-0.05;renderRefl();R3.render(scene,cam)}requestAnimationFrame(loop)};requestAnimationFrame(loop);
+ let last=performance.now();const loop=t=>{const dt=Math.min(.05,(t-last)/1000);last=t;if(dirty3){build();dirty3=false;tuneEnv();R3.shadowMap.needsUpdate=true;captureEnv();NR=true}let moved=false;if(walking){moved=walkStep(dt)}else{moved=ctl.update()}if(moved||NR){NR=false;ceil.visible=cam.position.y<S.H/1000-0.05;renderRefl();R3.render(scene,cam);if(LR&&DIM){const v=!walking;DIM.visible=v;DIM.traverse(o=>{if(o.isCSS2DObject)o.visible=v});LR.render(scene,cam)}}requestAnimationFrame(loop)};requestAnimationFrame(loop);
  R3.domElement.addEventListener('wheel',e=>{if(walking)return;const dist=cam.position.distanceTo(ctl.target);if(e.deltaY<0&&dist<3){e.preventDefault();e.stopImmediatePropagation();const d=new THREE.Vector3();cam.getWorldDirection(d);const step=Math.min(1.2,Math.max(.25,Math.abs(e.deltaY)*.004));const mv=d.multiplyScalar(step);cam.position.add(mv);ctl.target.add(mv);if(ctl.target.y<0){const k=-ctl.target.y;ctl.target.y=0;cam.position.y+=k}ctl.update();NR=true}},{capture:true,passive:false});
  // 걷기용 드래그
  let ld=null;R3.domElement.addEventListener('pointerdown',e=>{if(walking&&e.button===0){ld=[e.clientX,e.clientY];R3.domElement.setPointerCapture(e.pointerId)}});
@@ -429,8 +468,24 @@ function captureEnv(){if(!FMAT||!cubeCam)return;try{if(!PMG)PMG=new THREE.PMREMG
  const rt=PMG.fromCubemap(cubeRT.texture);if(ENVF)ENVF.dispose();ENVF=rt;FMAT.envMap=rt.texture;FMAT.needsUpdate=true}catch(e){console.warn(e)}}
 function b64buf(u){const b=atob(u.slice(u.indexOf(',')+1));const a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a.buffer}
 function loadModels(){if(!THREE.GLTFLoader)return;const L=new THREE.GLTFLoader();if(window.MeshoptDecoder)L.setMeshoptDecoder(window.MeshoptDecoder);Object.entries(MODEL_SRC).forEach(([k,m])=>{if(MODELS[k])return;MODELS[k]={ready:false};const go=buf=>{const cib=window.createImageBitmap;try{window.createImageBitmap=undefined}catch(e){}try{L.parse(buf,'',g=>{const wrap=new THREE.Group(),inner=g.scene;inner.rotation.y=m.rotY||0;wrap.add(inner);inner.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;if(o.material&&o.material.map)o.material.map.anisotropy=8}});
-  wrap.updateMatrixWorld(true);const bx=new THREE.Box3().setFromObject(wrap),sz=bx.getSize(new THREE.Vector3()),ct=bx.getCenter(new THREE.Vector3());inner.position.set(-ct.x,-bx.min.y,-ct.z);MODELS[k]={ready:true,tpl:wrap,size:sz};dirty3=true},e=>{console.warn('model',k,e);MODELS[k]={ready:false,failed:true}})}catch(e){console.warn('model',k,e);MODELS[k]={ready:false,failed:true}}finally{try{window.createImageBitmap=cib}catch(e){}}};if(m.url.startsWith('data:'))go(b64buf(m.url));else fetch(m.url).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(go).catch(e=>{console.warn('model',k,e);MODELS[k]={ready:false,failed:true}})})}
-function modelFor(it){const m=MODELS[it.t];if(!m||!m.ready)return null;const c=m.tpl.clone(true);if(MODEL_SRC[it.t].uniform){const k=CAT[it.t].h/1000/m.size.y;c.scale.set(k,k,k)}else c.scale.set(it.w/1000/m.size.x,CAT[it.t].h/1000/m.size.y,it.d/1000/m.size.z);return c}
+  wrap.updateMatrixWorld(true);const bx=new THREE.Box3().setFromObject(wrap),sz=bx.getSize(new THREE.Vector3()),ct=bx.getCenter(new THREE.Vector3());inner.position.set(-ct.x,-bx.min.y,-ct.z);MODELS[k]={ready:true,tpl:wrap,size:sz};dirty3=true},e=>{console.warn('model',k,e);MODELS[k]={ready:false,failed:true}})}catch(e){console.warn('model',k,e);MODELS[k]={ready:false,failed:true}}finally{try{window.createImageBitmap=cib}catch(e){}}};if(m.parts)Promise.all(m.parts.map(u=>fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.text()}))).then(a=>go(b64buf(a.join('')))).catch(e=>{console.warn('model',k,e);MODELS[k]={ready:false,failed:true}});else if(m.url.startsWith('data:'))go(b64buf(m.url));else fetch(m.url).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(go).catch(e=>{console.warn('model',k,e);MODELS[k]={ready:false,failed:true}})})}
+function modelFor(it){const m=MODELS[it.t];if(!m||!m.ready)return null;const c=m.tpl.clone(true);const HH=(it.h||CAT[it.t].h)/1000;if(MODEL_SRC[it.t].uniform){const k=HH/m.size.y;c.scale.set(k,k,k)}else c.scale.set(it.w/1000/m.size.x,HH/m.size.y,it.d/1000/m.size.z);return c}
+function buildDims(Hm){if(!DIM)return;while(DIM.children.length){const c=DIM.children.pop();c.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.isCSS2DObject&&o.element)o.element.remove()})}
+ const Y=Hm+.06,LM=new THREE.LineBasicMaterial({color:0x1f6fd1,depthTest:false,transparent:true}),LMr=new THREE.LineBasicMaterial({color:0xc8371e,depthTest:false,transparent:true});
+ const line=(pts,m)=>{const g=new THREE.BufferGeometry().setFromPoints(pts.map(p=>new THREE.Vector3(p[0]/1000,Y,p[1]/1000)));const l=new THREE.LineSegments(g,m||LM);l.renderOrder=999;DIM.add(l)};
+ const label=(x,y,txt,cls)=>{if(!THREE.CSS2DObject)return;const e=document.createElement('div');e.className='dimL'+(cls?' '+cls:'');e.textContent=txt;const o=new THREE.CSS2DObject(e);o.position.set(x/1000,Y,y/1000);DIM.add(o)};
+ const walls=allWalls().filter(w=>w.k!=='glass');
+ walls.forEach(w=>{const g=wg(w),L=g.L;const cuts=[0,L];(w.doors||[]).forEach(d=>{cuts.push(d.at,d.at+d.w)});const cs=[...new Set(cuts.map(v=>Math.round(v)))].filter(v=>v>=0&&v<=L).sort((a,b)=>a-b);
+  const P_=(s,q)=>wpt(w,g,s,q),seg=[];const tk=Math.max(140,w.t*1.2);
+  for(let i=0;i<cs.length-1;i++){const a=cs[i],b=cs[i+1];if(b-a<1)continue;const isDoor=(w.doors||[]).some(d=>Math.abs(d.at-a)<1&&Math.abs(d.at+d.w-b)<1);const p1=P_(a,0),p2=P_(b,0);seg.push(p1,p2);const m=P_((a+b)/2,0);if(w.k==='new'||isDoor||b-a>=600)label(m[0],m[1],(isDoor?'문 ':'')+fmt(b-a),isDoor?'dr':'')}
+  line(seg);const tks=[];cs.forEach(c=>{const a=P_(c,-tk),b=P_(c,tk);tks.push(a,b)});line(tks)});
+ // 새 벽: 양옆 벽까지 안목 거리
+ P().walls.forEach(w=>{const hz=Math.abs(w.y1-w.y2)<1,vt=Math.abs(w.x1-w.x2)<1;if(!hz&&!vt)return;const mid=[(w.x1+w.x2)/2,(w.y1+w.y2)/2];
+  const myB=(()=>{const q=wquads(w).flat();return[Math.min(...q.map(p=>p[0])),Math.min(...q.map(p=>p[1])),Math.max(...q.map(p=>p[0])),Math.max(...q.map(p=>p[1]))]})();
+  const others=allWalls().filter(o=>o!==w).map(o=>{const q=wquads(o).flat();return q.length?[Math.min(...q.map(p=>p[0])),Math.min(...q.map(p=>p[1])),Math.max(...q.map(p=>p[0])),Math.max(...q.map(p=>p[1]))]:null}).filter(Boolean);
+  const len=Math.hypot(w.x2-w.x1,w.y2-w.y1),probe=[.5].map(t=>[w.x1+(w.x2-w.x1)*t,w.y1+(w.y2-w.y1)*t]);
+  probe.forEach(pp=>{[-1,1].forEach(sd=>{let best=null;others.forEach(b=>{if(hz){if(pp[0]<b[0]||pp[0]>b[2])return;const gap=sd>0?b[1]-myB[3]:myB[1]-b[3];if(gap>0&&(best==null||gap<best.g))best={g:gap,f:sd>0?b[1]:b[3]}}else{if(pp[1]<b[1]||pp[1]>b[3])return;const gap=sd>0?b[0]-myB[2]:myB[0]-b[2];if(gap>0&&(best==null||gap<best.g))best={g:gap,f:sd>0?b[0]:b[2]}}});
+   if(!best||best.g>20000)return;const a=hz?[pp[0],sd>0?myB[3]:myB[1]]:[sd>0?myB[2]:myB[0],pp[1]],b=hz?[pp[0],best.f]:[best.f,pp[1]];line([a,b],LMr);const tk=120;line(hz?[[a[0]-tk,a[1]],[a[0]+tk,a[1]],[b[0]-tk,b[1]],[b[0]+tk,b[1]]]:[[a[0],a[1]-tk],[a[0],a[1]+tk],[b[0],b[1]-tk],[b[0],b[1]+tk]],LMr);label((a[0]+b[0])/2,(a[1]+b[1])/2,'안목 '+fmt(best.g),'gp')})})})}
 function build(){if(!Object.keys(MODELS).length)loadModels();while(grp.children.length){const c=grp.children.pop();if(c.dispose)try{c.dispose()}catch(e){}c.traverse(o=>o.geometry&&o.geometry.dispose())}
  if(!TX)TX=mkTex();
  if(!fl_)FLR=null;buildCeil(S.H/1000);
@@ -445,6 +500,7 @@ function build(){if(!Object.keys(MODELS).length)loadModels();while(grp.children.
   pieces(w,g.L).forEach(([s0,s1])=>{if(w.k==='glass'){add(s0,s1,0,100,0x2b2d30,undefined,.06);add(s0,s1,100,HT,0xb7cfdc,{transparent:true,opacity:.18,roughness:.05,metalness:.2},.024);for(let s=s0;s<=s1;s+=1300)add(Math.max(s0,s-25),Math.min(s1,s+25),100.5,HT,0x2b2d30,undefined,.06)}else add(s0,s1,0,HT,col)});
   (w.doors||[]).forEach(d=>{if(S.H>2100)add(d.at,d.at+d.w,2100,HT,w.k==='glass'?0x4a4f55:col,undefined,w.k==='glass'?.06:undefined);const leaves=d.dbl?[[d.at,d.w/2,1],[d.at+d.w,d.w/2,-1]]:[[d.at,d.w,1]];const sg=d.f?-1:1;
    leaves.forEach(([h,len,dir])=>{const hp=wpt(w,g,h,0);const ang=Math.atan2(g.ny*sg,g.nx*sg)+(dir<0?0:0);const m=box(len/1000,2.08,.04,0x55585c,0,0,0);m.position.set(hp[0]/1000+Math.cos(ang)*len/2000,1.04,hp[1]/1000+Math.sin(ang)*len/2000);m.rotation.y=-ang;grp.add(m)})})});
+ buildDims(Hm);
  P().cols.forEach(c=>{grp.add(box(c.s/1000+.002,Hm+.004,c.s/1000+.002,mats().wall,c.x/1000,Hm/2+.002,c.y/1000))});
  SHAFT.forEach(s=>{const x=s.x/1000,z=s.y/1000,w=s.w/1000,d=s.d/1000;grp.add(box(w,Hm,d,mats().eps,x,Hm/2,z));grp.add(box(.86,2.13,.02,0x484b4f,x+.12,1.065,z+d/2+.01),box(.78,2.07,.022,0x5b5e62,x+.12,1.06,z+d/2+.02,{roughness:.6}));const kb=new THREE.Mesh(new THREE.SphereGeometry(.03,12,10),mat(0xb8b8b8,{metalness:.8,roughness:.3}));kb.position.set(x+.12+.3,1.0,z+d/2+.05);grp.add(kb)});
  P().items.forEach(it=>{const c=CAT[it.t];if(c.c==='label')return;const g=new THREE.Group();const w=it.w/1000,d=it.d/1000,h=c.h/1000,col=COL2[c.c];
