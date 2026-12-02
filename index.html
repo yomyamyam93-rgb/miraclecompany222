@@ -172,8 +172,12 @@ const save=()=>{edited=true;try{const L=layout();localStorage.setItem(GKEY,JSON.
 let TEXREF=null;
 function setFloorTex(url,tile,persist,reset){FLOOR_TILE=tile;if(!TX){return}const apply=t=>{t.repeat.set(1/tile,1/tile)};if(url){const t=new THREE.TextureLoader().load(url,()=>{dirty3=true});t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=16;TX.floor=t;TX.floorN.repeat.set(1/tile,1/tile);if(url!==FLOOR_IMG)TX.floorN=TX.floorN;}apply(TX.floor);TX.floorN.repeat.set(1/tile,1/tile);dirty3=true;
  if(persist&&TEXREF){(reset?TEXREF.delete():TEXREF.set({tile,img:url&&url!==FLOOR_IMG?url:null})).then(()=>svMsg('저장됨')).catch(()=>svMsg('텍스처 저장 실패'))}}
-let ASSETS=null,MODREF=null;
-function regModel(id,m){if(!m||!Array.isArray(m.parts))return;const t='c_'+id;CAT[t]={n:String(m.name||'모델').slice(0,40),w:+m.w||1000,d:+m.d||1000,h:+m.h||1000,c:'custom'};MODEL_SRC[t]={parts:m.parts.map(p=>'/_blob/'+String(p).replace(/[^a-zA-Z0-9_-]/g,'')),rotY:0};if(typeof loadModels==='function'&&TX)loadModels()}
+let ASSETS=null,MODREF=null,BLOB_BASE='/_blob/';
+const SRV='https://office3f.49.247.137.185.sslip.io';
+const srvOk=async r=>{if(!r.ok)throw new Error(r.status);return r};
+const srvDoc=n=>({get:async()=>{const r=await fetch(SRV+'/doc/'+n,{cache:'no-store'});if(r.status===404)return{exists:false,data:()=>null};await srvOk(r);const d=await r.json();return{exists:true,data:()=>d}},set:async d=>{await srvOk(await fetch(SRV+'/doc/'+n,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}))},delete:async()=>{await srvOk(await fetch(SRV+'/doc/'+n,{method:'DELETE'}))}});
+const SRVDB={doc:p=>srvDoc(p.split('/').pop())},SRVASSETS={upload:async b=>(await srvOk(await fetch(SRV+'/blob',{method:'POST',body:b}))).json()};
+function regModel(id,m){if(!m||!Array.isArray(m.parts))return;const t='c_'+id;CAT[t]={n:String(m.name||'모델').slice(0,40),w:+m.w||1000,d:+m.d||1000,h:+m.h||1000,c:'custom'};MODEL_SRC[t]={parts:m.parts.map(p=>BLOB_BASE+String(p).replace(/[^a-zA-Z0-9_-]/g,'')),rotY:0};if(typeof loadModels==='function'&&TX)loadModels()}
 const fileB64=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=rej;r.readAsDataURL(f)});
 async function addModelFile(file){
  if(!ASSETS||!MODREF){modal('<h2 style="margin:0 0 6px;font-size:16px">여기서는 모델을 올릴 수 없어요</h2><p class="note">claude.ai 아티팩트 링크에서 열었을 때만 올라가요.</p>');return}
@@ -193,7 +197,7 @@ async function addModelFile(file){
    regModel(id,m);push();const it={id:'c'+id,t:'c_'+id,x:snap(inPoly(wx(W/2),wy(H/2))?wx(W/2):9000),y:snap(inPoly(wx(W/2),wy(H/2))?wy(H/2):9000),r:0,w,d,h};P().items.push(it);sel={id:it.id};changed();props();$('modal').classList.remove('on')}
   catch(e){$('mA').disabled=false;$('mM').textContent='업로드에 실패했어요: '+(e&&e.code||e&&e.message||'알 수 없음')}}}
 function applyLayout(d){if(!d)return;if(d.fixDoors)FIX.forEach(w=>{const a=d.fixDoors[w.id];if(Array.isArray(a))(w.doors||[]).forEach((dr,i)=>{if(+a[i]>=0)dr.at=+a[i]})});if(Array.isArray(d.walls))P().walls=JSON.parse(JSON.stringify(d.walls));if(Array.isArray(d.cols))P().cols=JSON.parse(JSON.stringify(d.cols));if(d.items)P().items.forEach(it=>{const v=d.items[it.id];if(Array.isArray(v)){it.x=+v[0];it.y=+v[1];it.r=+v[2]||0;if(+v[3]>0)it.w=+v[3];if(+v[4]>0)it.d=+v[4];if(+v[5]>0)it.h=+v[5]}});if(Array.isArray(d.custom))d.custom.forEach(c=>{if(!CAT[c.t]||P().items.some(i=>i.id===c.id))return;P().items.push({id:String(c.id),t:c.t,x:+c.x,y:+c.y,r:+c.r||0,w:+c.w||CAT[c.t].w,d:+c.d||CAT[c.t].d,h:+c.h||CAT[c.t].h,text:c.text})});sel=null;draw();dirty3=true;props()}
-(async()=>{try{const db=window.claude&&window.claude.use?await window.claude.use('db'):null;if(!db){svMsg('이 브라우저에만 저장');return}try{ASSETS=await window.claude.use('assets')}catch(e){}MODREF=db.doc('layout/models');try{const ms=await MODREF.get();if(ms.exists){const l=(ms.data()||{}).list||{};Object.entries(l).forEach(([id,m])=>regModel(id,m))}}catch(e){}
+(async()=>{try{let db=window.claude&&window.claude.use?await window.claude.use('db'):null;if(db){try{ASSETS=await window.claude.use('assets')}catch(e){}}else{db=SRVDB;ASSETS=SRVASSETS;BLOB_BASE=SRV+'/blob/'}MODREF=db.doc('layout/models');try{const ms=await MODREF.get();if(ms.exists){const l=(ms.data()||{}).list||{};Object.entries(l).forEach(([id,m])=>regModel(id,m))}}catch(e){}
  const ref=db.doc('layout/main');const snap=await ref.get();DBREF=ref;
  if(snap.exists&&!edited){applyLayout(snap.data());svMsg('저장됨')}else{await dbFlush()}
  TEXREF=db.doc('layout/floortex');try{const ts=await TEXREF.get();if(ts.exists){const d=ts.data();const wait=()=>{if(TX)setFloorTex(d.img||null,+d.tile||2.0,false);else setTimeout(wait,300)};wait()}}catch(e){}}catch(e){svMsg('이 브라우저에만 저장')}})();
