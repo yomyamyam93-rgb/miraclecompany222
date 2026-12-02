@@ -65,7 +65,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 </style></head><body>
 <header>
  <h1>3층 사무실 배치안</h1><span class="sum gone" id="sv">불러오는 중…</span>
- <div class="grp"><button id="t_wPlan">평면도</button><button id="t_w3">3D</button><button id="arr" class="gone">창 정렬</button></div>
+ <div class="grp"><button id="t_wPlan">평면도</button><button id="t_w3">3D</button><button id="save" class="gone" disabled>저장됨</button><button id="arr" class="gone">창 정렬</button></div>
  <div class="grp gone"><button id="undo" title="Ctrl+Z">되돌리기</button><button id="gx">벽·기둥 위치 복사</button><button id="gr">도면대로 되돌리기</button><button id="img">이미지</button><button id="ftx">바닥 텍스처</button></div>
 </header>
 <div id="row"><aside id="side"><h2>모델</h2><div id="mlist"></div></aside>
@@ -179,17 +179,22 @@ let sel=null,mode='sel',draft=null,showBg=false,hist=[];
 const P=()=>S.plans[S.cur];
 const DEF_IDS=new Set(defPlan().items.map(i=>i.id));
 const layout=()=>{const o={},cu=[];P().items.forEach(it=>{if(it.t.startsWith('c_')||!DEF_IDS.has(it.id))cu.push({id:it.id,t:it.t,x:it.x,y:it.y,r:it.r,w:it.w,d:it.d,h:it.h||null,text:it.text||null});else o[it.id]=[it.x,it.y,it.r,it.w,it.d,it.h||null]});return{walls:P().walls,cols:P().cols,items:o,custom:cu,gone:[...DEF_IDS].filter(id=>!P().items.some(i=>i.id===id)),fixDoors:Object.fromEntries(FIX.map(w=>[w.id,(w.doors||[]).map(d=>d.at)]))}};
-let DBREF=null,dbBusy=false,dbAgain=false,dbTimer=0,edited=false;
+let DBREF=null,dbBusy=false,edited=false;
 const svMsg=t=>{const e=$('sv');if(e)e.textContent=t};
-async function dbFlush(){if(!DBREF)return;if(dbBusy){dbAgain=true;return}dbBusy=true;try{await DBREF.set(JSON.parse(JSON.stringify(layout())));svMsg('저장됨')}catch(e){svMsg('서버 저장 실패 · 이 브라우저에만 저장')}dbBusy=false;if(dbAgain){dbAgain=false;dbFlush()}}
-const save=()=>{edited=true;try{const L=layout();localStorage.setItem(GKEY,JSON.stringify({walls:L.walls,cols:L.cols}));localStorage.setItem(IKEY,JSON.stringify(L.items))}catch(e){}if(DBREF){svMsg('저장 중…');clearTimeout(dbTimer);dbTimer=setTimeout(dbFlush,600)}};
+let DIRTY=false,BASEV=0;
+function updSave(t){const b=$('save');if(!b)return;b.disabled=!DIRTY||!!t;b.textContent=t||(DIRTY?'저장':'저장됨');b.classList.toggle('pri',DIRTY&&!t)}
+async function dbFlush(force){if(!DBREF||dbBusy)return;dbBusy=true;updSave('저장 중…');const body=JSON.parse(JSON.stringify(layout()));body._base=force?null:BASEV;
+ try{const r=await DBREF.set(body);if(r&&r.v!=null)BASEV=r.v;DIRTY=false;dbBusy=false;updSave()}
+ catch(e){dbBusy=false;updSave();if(e&&e.code===409){modal('<h2 style="margin:0 0 6px;font-size:16px">다른 사람이 먼저 저장했어요</h2><div class="row"><button id="cfR">새로고침</button><button id="cfF" class="pri">덮어쓰기</button></div>');$('cfR').onclick=()=>{DIRTY=false;location.reload()};$('cfF').onclick=()=>{$('modal').classList.remove('on');dbFlush(true)}}else updSave('저장 실패')}}
+addEventListener('beforeunload',e=>{if(DIRTY){e.preventDefault();e.returnValue=''}});
+const save=()=>{edited=true;try{const L=layout();localStorage.setItem(GKEY,JSON.stringify({walls:L.walls,cols:L.cols}));localStorage.setItem(IKEY,JSON.stringify(L.items))}catch(e){}if(DBREF){DIRTY=true;updSave()}};
 let TEXREF=null;
 function setFloorTex(url,tile,persist,reset){FLOOR_TILE=tile;if(!TX){return}const apply=t=>{t.repeat.set(1/tile,1/tile)};if(url){const t=new THREE.TextureLoader().load(url,()=>{dirty3=true});t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=16;TX.floor=t;TX.floorN.repeat.set(1/tile,1/tile);if(url!==FLOOR_IMG)TX.floorN=TX.floorN;}apply(TX.floor);TX.floorN.repeat.set(1/tile,1/tile);dirty3=true;
  if(persist&&TEXREF){(reset?TEXREF.delete():TEXREF.set({tile,img:url&&url!==FLOOR_IMG?url:null})).then(()=>svMsg('저장됨')).catch(()=>svMsg('텍스처 저장 실패'))}}
 let ASSETS=null,MODREF=null,BLOB_BASE='/_blob/';
 const SRV='https://office3f.49.247.137.185.sslip.io';
 const srvOk=async r=>{if(!r.ok)throw new Error(r.status);return r};
-const srvDoc=n=>({get:async()=>{const r=await fetch(SRV+'/doc/'+n,{cache:'no-store'});if(r.status===404)return{exists:false,data:()=>null};await srvOk(r);const d=await r.json();return{exists:true,data:()=>d}},set:async d=>{await srvOk(await fetch(SRV+'/doc/'+n,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}))},delete:async()=>{await srvOk(await fetch(SRV+'/doc/'+n,{method:'DELETE'}))}});
+const srvDoc=n=>({get:async()=>{const r=await fetch(SRV+'/doc/'+n,{cache:'no-store'});if(r.status===404)return{exists:false,data:()=>null};await srvOk(r);const d=await r.json();return{exists:true,data:()=>d}},set:async d=>{const r=await fetch(SRV+'/doc/'+n,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});if(r.status===409){const e=new Error('conflict');e.code=409;throw e}await srvOk(r);return r.json()},delete:async()=>{await srvOk(await fetch(SRV+'/doc/'+n,{method:'DELETE'}))}});
 const SRVDB={doc:p=>srvDoc(p.split('/').pop())},SRVASSETS={upload:async b=>(await srvOk(await fetch(SRV+'/blob',{method:'POST',body:b}))).json(),remove:async id=>{await srvOk(await fetch(SRV+'/blob/'+id,{method:'DELETE'}))}};
 function regModel(id,m){if(!m||!Array.isArray(m.parts))return;const t='c_'+id;CAT[t]={n:String(m.name||'모델').slice(0,40),w:+m.w||1000,d:+m.d||1000,h:+m.h||1000,c:'custom'};MODEL_SRC[t]={parts:m.parts.map(p=>BLOB_BASE+String(p).replace(/[^a-zA-Z0-9_-]/g,'')),rotY:0};if(typeof loadModels==='function'&&TX)loadModels();renderSide()}
 const fileB64=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=rej;r.readAsDataURL(f)});
@@ -213,7 +218,7 @@ async function addModelFile(file){
 function applyLayout(d){if(!d)return;if(Array.isArray(d.gone))P().items=P().items.filter(i=>!d.gone.includes(i.id));if(d.fixDoors)FIX.forEach(w=>{const a=d.fixDoors[w.id];if(Array.isArray(a))(w.doors||[]).forEach((dr,i)=>{if(+a[i]>=0)dr.at=+a[i]})});if(Array.isArray(d.walls))P().walls=JSON.parse(JSON.stringify(d.walls));if(Array.isArray(d.cols))P().cols=JSON.parse(JSON.stringify(d.cols));if(d.items)P().items.forEach(it=>{const v=d.items[it.id];if(Array.isArray(v)){it.x=+v[0];it.y=+v[1];it.r=+v[2]||0;if(+v[3]>0)it.w=+v[3];if(+v[4]>0)it.d=+v[4];if(+v[5]>0)it.h=+v[5]}});if(Array.isArray(d.custom))d.custom.forEach(c=>{if(!CAT[c.t]||P().items.some(i=>i.id===c.id))return;P().items.push({id:String(c.id),t:c.t,x:+c.x,y:+c.y,r:+c.r||0,w:+c.w||CAT[c.t].w,d:+c.d||CAT[c.t].d,h:+c.h||CAT[c.t].h,text:c.text})});sel=null;draw();dirty3=true;props()}
 (async()=>{try{let db=window.claude&&window.claude.use?await window.claude.use('db'):null;if(db){try{ASSETS=await window.claude.use('assets')}catch(e){}}else{db=SRVDB;ASSETS=SRVASSETS;BLOB_BASE=SRV+'/blob/'}MODREF=db.doc('layout/models');try{const ms=await MODREF.get();if(ms.exists){const l=(ms.data()||{}).list||{};Object.entries(l).forEach(([id,m])=>regModel(id,m))}}catch(e){}
  const ref=db.doc('layout/main');const snap=await ref.get();DBREF=ref;
- if(snap.exists&&!edited){applyLayout(snap.data());svMsg('저장됨')}else{await dbFlush()}
+ BASEV=snap.exists?(+(snap.data()||{})._v||0):0;$('save').classList.remove('gone');$('save').onclick=()=>dbFlush();if(snap.exists&&!edited){applyLayout(snap.data());updSave()}else if(!snap.exists){DIRTY=true;await dbFlush()}else{DIRTY=true;updSave()}
  TEXREF=db.doc('layout/floortex');try{const ts=await TEXREF.get();if(ts.exists){const d=ts.data();const wait=()=>{if(TX)setFloorTex(d.img||null,+d.tile||2.0,false);else setTimeout(wait,300)};wait()}}catch(e){}}catch(e){svMsg('이 브라우저에만 저장')}})();
 const push=()=>{hist.push(JSON.stringify(S));if(hist.length>60)hist.shift()};
 function changed(){save();draw();dirty3=true;renderSum()}
@@ -348,10 +353,11 @@ function selWall(){return sel&&allWalls().find(w=>w.id===sel.id)}
 function addItem(t){push();const cxw=wx(W/2),cyw=wy(H/2);const it=mk(t,snap(inPoly(cxw,cyw)?cxw:15000),snap(inPoly(cxw,cyw)?cyw:9000));if(t==='label')it.text='공간 이름';P().items.push(it);sel={id:it.id};changed();props()}
 function addCol(){push();const c={id:nid(),x:snap(wx(W/2),100),y:snap(wy(H/2),100),s:600};P().cols.push(c);sel={id:c.id};changed();props()}
 function del(){if(gN()>1){const G=selGrp(),ids=new Set([...G.items,...G.cols].map(o=>o.id));push();P().items=P().items.filter(i=>!ids.has(i.id));P().cols=P().cols.filter(c=>!ids.has(c.id));MS.clear();sel=null;changed();props();return}const c=selCol();if(c){push();P().cols=P().cols.filter(x=>x!==c);sel=null;changed();props();return}const it=selItem();if(it){push();P().items=P().items.filter(i=>i!==it);sel=null;changed();props();return}const w=selWall();if(w&&w.k==='new'){push();P().walls=P().walls.filter(x=>x!==w);sel=null;changed();props()}}
-function rot(){if(gN()>1){const G=selGrp();if(!G.items.length)return;push();G.items.forEach(i=>i.r=(i.r+90)%360);changed();props();return}const it=selItem();if(!it)return;push();it.r=(it.r+90)%360;changed();props()}
+function rot(){if(gN()>1){const G=selGrp(),all=[...G.items,...G.cols];push();const bs=[...G.items.map(bb),...G.cols.map(c=>[c.x-c.s/2,c.y-c.s/2,c.x+c.s/2,c.y+c.s/2])];const cx0=snap((Math.min(...bs.map(q=>q[0]))+Math.max(...bs.map(q=>q[2])))/2),cy0=snap((Math.min(...bs.map(q=>q[1]))+Math.max(...bs.map(q=>q[3])))/2);all.forEach(o=>{const dx=o.x-cx0,dy=o.y-cy0;o.x=cx0-dy;o.y=cy0+dx});G.items.forEach(i=>i.r=(i.r+90)%360);changed();props();return}const it=selItem();if(!it)return;push();it.r=(it.r+90)%360;changed();props()}
 function dup(){if(gN()>1){const G=selGrp();push();MS.clear();const ns=G.items.map(it=>({...it,id:nid(),x:it.x+300,y:it.y+300}));const nc=G.cols.map(c=>({...c,id:nid(),x:c.x+300,y:c.y+300}));P().items.push(...ns);P().cols.push(...nc);[...ns,...nc].forEach(o=>MS.add(o.id));sel={id:[...MS].pop()};changed();props();return}const it=selItem();if(!it)return;push();const n={...it,id:nid(),x:it.x+300,y:it.y+300};P().items.push(n);sel={id:n.id};changed();props()}
 function setMode(m){mode=m;draft=null}
 document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(walking&&/^(KeyW|KeyA|KeyS|KeyD|ArrowUp|ArrowDown|ArrowLeft|ArrowRight)$/.test(e.code)){keys[e.code]=performance.now();e.preventDefault();return}
+ if((e.ctrlKey||e.metaKey)&&(e.key==='s'||e.key==='S')){e.preventDefault();if(DIRTY)dbFlush();return}
  if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo();return}
  if((e.ctrlKey||e.metaKey)&&e.key==='d'){e.preventDefault();dup();return}
  if((e.ctrlKey||e.metaKey)&&(e.key==='c'||e.key==='C')){const G=selGrp();if(G.items.length>1){CLIP=JSON.parse(JSON.stringify(G.items));e.preventDefault();return}const it=selItem();if(it){CLIP=JSON.parse(JSON.stringify(it));e.preventDefault()}return}
