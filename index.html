@@ -24,6 +24,15 @@ button:hover{border-color:var(--ink)}
 button.on{background:var(--ink);color:var(--pan);border-color:var(--ink)}
 button.pri{background:var(--brick);border-color:var(--brick);color:#fff}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--sel);outline-offset:1px}
+#row{flex:1;display:flex;min-height:0}
+#side{width:200px;flex:none;background:var(--pan);border-right:1px solid var(--line);overflow:auto;padding:10px}
+#side h2{font-size:13px;margin:0 0 8px}
+.mi{border:1px solid var(--line);border-radius:8px;padding:6px;margin-bottom:8px}
+.mi img,.mi .ph{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:var(--bg);border-radius:5px}
+.mi .nm{font-weight:700;font-size:13px;margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mi .sz{color:var(--mut);font-size:12px}
+.mi button{width:100%;margin-top:6px;min-height:28px;font-size:12px}
+@media(max-width:700px){#side{width:130px;padding:6px}}
 #desk{flex:1;position:relative;overflow:hidden;min-height:0}
 .win{position:absolute;display:flex;flex-direction:column;background:var(--pan);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.12);overflow:hidden}
 .bar{display:flex;align-items:center;gap:6px;padding:4px 6px 4px 12px;border-bottom:1px solid var(--line);cursor:move;user-select:none;touch-action:none;font-weight:700;font-size:13px}
@@ -52,9 +61,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 </style></head><body>
 <header>
  <h1>3층 사무실 배치안</h1><span class="sum gone" id="sv">불러오는 중…</span>
- <div class="grp"><button id="t_wPlan">평면도</button><button id="t_w3">3D</button><button id="mdl">모델</button><button id="arr" class="gone">창 정렬</button></div>
+ <div class="grp"><button id="t_wPlan">평면도</button><button id="t_w3">3D</button><button id="arr" class="gone">창 정렬</button></div>
  <div class="grp gone"><button id="undo" title="Ctrl+Z">되돌리기</button><button id="gx">벽·기둥 위치 복사</button><button id="gr">도면대로 되돌리기</button><button id="img">이미지</button><button id="ftx">바닥 텍스처</button></div>
 </header>
+<div id="row"><aside id="side"><h2>모델</h2><div id="mlist"></div></aside>
 <div id="desk">
  <section class="win" id="wPlan"><div class="bar"><span>평면도</span><button id="bgT" class="gone">원본 도면 겹치기</button><button id="fit">전체 보기</button><button class="max gone">크게</button><button class="cls">닫기</button></div>
   <div class="wb"><div class="view" id="plan"><canvas id="cv" tabindex="0" aria-label="평면도"></canvas>
@@ -62,7 +72,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
  <section class="win" id="w3"><div class="bar"><span>3D</span><button id="c1">비스듬히</button><button id="c2">위에서</button><label id="fovL" style="display:none;font-weight:400;font-size:12px;align-items:center;gap:4px">시야각 <input id="fov" type="range" min="20" max="50" step="1" value="28" style="width:90px"> <span id="fovV">28°</span></label><button id="c4" class="gone">탕비실 보기</button><button id="c3">눈높이로 걷기</button><button class="max gone">크게</button><button class="cls">닫기</button></div>
   <div class="wb"><div class="view" id="three"><div id="load">3D 불러오는 중…</div>
    <div class="hud gone" id="hud3">드래그: 돌리기 · 휠 버튼/우클릭 드래그: 이동 · 휠: 확대</div></div></div><div class="rz" aria-hidden="true"></div></section>
-</div>
+</div></div>
 <div id="drop">모델 파일(.glb)을 놓으면 추가돼요</div>
 <div id="modal"><div class="box" id="mbox"></div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
@@ -177,7 +187,7 @@ const SRV='https://office3f.49.247.137.185.sslip.io';
 const srvOk=async r=>{if(!r.ok)throw new Error(r.status);return r};
 const srvDoc=n=>({get:async()=>{const r=await fetch(SRV+'/doc/'+n,{cache:'no-store'});if(r.status===404)return{exists:false,data:()=>null};await srvOk(r);const d=await r.json();return{exists:true,data:()=>d}},set:async d=>{await srvOk(await fetch(SRV+'/doc/'+n,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}))},delete:async()=>{await srvOk(await fetch(SRV+'/doc/'+n,{method:'DELETE'}))}});
 const SRVDB={doc:p=>srvDoc(p.split('/').pop())},SRVASSETS={upload:async b=>(await srvOk(await fetch(SRV+'/blob',{method:'POST',body:b}))).json(),remove:async id=>{await srvOk(await fetch(SRV+'/blob/'+id,{method:'DELETE'}))}};
-function regModel(id,m){if(!m||!Array.isArray(m.parts))return;const t='c_'+id;CAT[t]={n:String(m.name||'모델').slice(0,40),w:+m.w||1000,d:+m.d||1000,h:+m.h||1000,c:'custom'};MODEL_SRC[t]={parts:m.parts.map(p=>BLOB_BASE+String(p).replace(/[^a-zA-Z0-9_-]/g,'')),rotY:0};if(typeof loadModels==='function'&&TX)loadModels()}
+function regModel(id,m){if(!m||!Array.isArray(m.parts))return;const t='c_'+id;CAT[t]={n:String(m.name||'모델').slice(0,40),w:+m.w||1000,d:+m.d||1000,h:+m.h||1000,c:'custom'};MODEL_SRC[t]={parts:m.parts.map(p=>BLOB_BASE+String(p).replace(/[^a-zA-Z0-9_-]/g,'')),rotY:0};if(typeof loadModels==='function'&&TX)loadModels();renderSide()}
 const fileB64=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=rej;r.readAsDataURL(f)});
 async function addModelFile(file){
  if(!ASSETS||!MODREF){modal('<h2 style="margin:0 0 6px;font-size:16px">여기서는 모델을 올릴 수 없어요</h2><p class="note">claude.ai 아티팩트 링크에서 열었을 때만 올라가요.</p>');return}
@@ -381,13 +391,17 @@ $('arr').onclick=()=>{lay=defLay();applyLay();setTimeout(fit,30)};
  document.addEventListener('drop',e=>{if(!isF(e))return;e.preventDefault();dc=0;$('drop').classList.remove('on');const f=[...e.dataTransfer.files].find(f=>/\.glb$/i.test(f.name));if(f)addModelFile(f);else modal('<p class="note">.glb 파일만 넣을 수 있어요.</p>')})}
 addEventListener('resize',()=>{['wPlan','w3'].forEach(id=>clampL(lay[id]));applyLay()});
 const modal=(html)=>{$('mbox').innerHTML=html+'<div class="row"><button id="mC">닫기</button></div>';$('modal').classList.add('on');$('mC').onclick=()=>$('modal').classList.remove('on')};
-async function modelList(){let l={};try{if(MODREF){const s=await MODREF.get();l=s.exists?((s.data()||{}).list||{}):{}}}catch(e){modal('<h2 style="margin:0 0 6px;font-size:16px">모델 목록을 불러오지 못했어요</h2>');return}const ent=Object.entries(l);
- modal('<h2 style="margin:0 0 6px;font-size:16px">모델</h2>'+(ent.length?ent.map(([id,m])=>`<div class="row" style="align-items:center;justify-content:space-between;gap:12px"><span>${esc(String(m.name||'모델'))} · ${fmt(+m.w||0)}×${fmt(+m.d||0)}×${fmt(+m.h||0)}</span><button data-del="${esc(id)}">삭제</button></div>`).join(''):'<p class="note">올린 모델 없음</p>'));
- $('mbox').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!b.dataset.ok){b.dataset.ok='1';b.textContent='정말 삭제';b.classList.add('pri');return}b.disabled=true;try{await delModel(b.dataset.del,l[b.dataset.del]);modelList()}catch(e){b.disabled=false;b.textContent='삭제 실패'}})}
-async function delModel(id,m){const cur=await MODREF.get();const data=cur.exists?JSON.parse(JSON.stringify(cur.data())):{list:{}};if(data.list)delete data.list[id];await MODREF.set(data);
- const t='c_'+id;P().items=P().items.filter(i=>i.t!==t);delete CAT[t];delete MODEL_SRC[t];delete MODELS[t];hist=[];sel=null;changed();props();
+const THUMB={};let TREN=null;
+function thumb(t){if(THUMB[t])return THUMB[t];const m=MODELS[t];if(!m||!m.ready)return null;try{if(!TREN){TREN=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});TREN.setSize(320,240);TREN.outputEncoding=THREE.sRGBEncoding}
+ const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xffffff,0x8a8580,1.1));const dl=new THREE.DirectionalLight(0xffffff,1.3);dl.position.set(3,5,4);sc.add(dl);const o=m.tpl.clone(true);sc.add(o);
+ const bx=new THREE.Box3().setFromObject(o),c=bx.getCenter(new THREE.Vector3()),r=bx.getSize(new THREE.Vector3()).length()/2||1,cam=new THREE.PerspectiveCamera(30,4/3,r/100,r*100);cam.position.set(c.x+r*1.9,c.y+r*1.5,c.z+r*3.1);cam.lookAt(c);TREN.render(sc,cam);THUMB[t]=TREN.domElement.toDataURL('image/png')}catch(e){return null}return THUMB[t]}
+function renderSide(){const el=$('mlist');if(!el)return;const ts=Object.keys(CAT).filter(t=>CAT[t].c==='custom');
+ el.innerHTML=ts.length?ts.map(t=>{const c=CAT[t],u=thumb(t);return`<div class="mi">${u?`<img src="${u}" alt="">`:'<div class="ph"></div>'}<div class="nm">${esc(c.n)}</div><div class="sz">${fmt(c.w)}×${fmt(c.d)}×${fmt(c.h)}</div><button data-del="${esc(t.slice(2))}">삭제</button></div>`}).join(''):'<p class="note">올린 모델 없음</p>';
+ el.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!b.dataset.ok){b.dataset.ok='1';b.textContent='정말 삭제';b.classList.add('pri');return}b.disabled=true;try{await delModel(b.dataset.del)}catch(e){b.disabled=false;b.textContent='삭제 실패'}})}
+async function delModel(id){const cur=await MODREF.get();const data=cur.exists?JSON.parse(JSON.stringify(cur.data())):{list:{}};const m=(data.list||{})[id];if(data.list)delete data.list[id];await MODREF.set(data);
+ const t='c_'+id;P().items=P().items.filter(i=>i.t!==t);delete CAT[t];delete MODEL_SRC[t];delete MODELS[t];delete THUMB[t];hist=[];sel=null;changed();props();renderSide();
  if(ASSETS&&ASSETS.remove&&m&&Array.isArray(m.parts))m.parts.forEach(p=>ASSETS.remove(String(p)).catch(()=>{}))}
-$('mdl').onclick=modelList;
+renderSide();
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal')$('modal').classList.remove('on')});
 $('img').onclick=()=>{draw();const a=cv.toDataURL('image/png');let b='';if(R3){R3.render(scene,cam);b=R3.domElement.toDataURL('image/png')}
  modal(`<h2 style="margin:0 0 6px;font-size:16px">이미지</h2><p class="note">이미지를 우클릭해 '이미지를 다른 이름으로 저장'하세요. 지금 화면 그대로 찍혀요(확대·각도를 먼저 맞추세요).</p><div style="font-weight:700">평면</div><img src="${a}" alt="평면 이미지">${b?`<div style="font-weight:700">3D</div><img src="${b}" alt="3D 이미지">`:'<p class="note">3D 이미지는 3D 화면을 한 번 연 뒤에 나와요.</p>'}`)};
@@ -479,7 +493,7 @@ function captureEnv(){if(!FMAT||!cubeCam)return;try{if(!PMG)PMG=new THREE.PMREMG
  const rt=PMG.fromCubemap(cubeRT.texture);if(ENVF)ENVF.dispose();ENVF=rt;FMAT.envMap=rt.texture;FMAT.needsUpdate=true}catch(e){console.warn(e)}}
 function b64buf(u){const b=atob(u.slice(u.indexOf(',')+1));const a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a.buffer}
 function loadModels(){if(!THREE.GLTFLoader)return;const L=new THREE.GLTFLoader();if(window.MeshoptDecoder)L.setMeshoptDecoder(window.MeshoptDecoder);Object.entries(MODEL_SRC).forEach(([k,m])=>{if(MODELS[k])return;MODELS[k]={ready:false};const go=buf=>{const cib=window.createImageBitmap;try{window.createImageBitmap=undefined}catch(e){}try{L.parse(buf,'',g=>{const wrap=new THREE.Group(),inner=g.scene;inner.rotation.y=m.rotY||0;wrap.add(inner);inner.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;if(o.material&&o.material.map)o.material.map.anisotropy=8}});
-  wrap.updateMatrixWorld(true);const bx=new THREE.Box3().setFromObject(wrap),sz=bx.getSize(new THREE.Vector3()),ct=bx.getCenter(new THREE.Vector3());inner.position.set(-ct.x,-bx.min.y,-ct.z);MODELS[k]={ready:true,tpl:wrap,size:sz};dirty3=true},e=>{console.warn('model',k,e);MODELS[k]={ready:false,failed:true}})}catch(e){console.warn('model',k,e);MODELS[k]={ready:false,failed:true}}finally{try{window.createImageBitmap=cib}catch(e){}}};if(m.parts)Promise.all(m.parts.map(u=>fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.text()}))).then(a=>go(b64buf(a.join('')))).catch(e=>{console.warn('model',k,e);MODELS[k]={ready:false,failed:true}});else if(m.url.startsWith('data:'))go(b64buf(m.url));else fetch(m.url).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(go).catch(e=>{console.warn('model',k,e);MODELS[k]={ready:false,failed:true}})})}
+  wrap.updateMatrixWorld(true);const bx=new THREE.Box3().setFromObject(wrap),sz=bx.getSize(new THREE.Vector3()),ct=bx.getCenter(new THREE.Vector3());inner.position.set(-ct.x,-bx.min.y,-ct.z);MODELS[k]={ready:true,tpl:wrap,size:sz};dirty3=true;if(CAT[k]&&CAT[k].c==='custom')renderSide()},e=>{console.warn('model',k,e);MODELS[k]={ready:false,failed:true}})}catch(e){console.warn('model',k,e);MODELS[k]={ready:false,failed:true}}finally{try{window.createImageBitmap=cib}catch(e){}}};if(m.parts)Promise.all(m.parts.map(u=>fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.text()}))).then(a=>go(b64buf(a.join('')))).catch(e=>{console.warn('model',k,e);MODELS[k]={ready:false,failed:true}});else if(m.url.startsWith('data:'))go(b64buf(m.url));else fetch(m.url).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(go).catch(e=>{console.warn('model',k,e);MODELS[k]={ready:false,failed:true}})})}
 function modelFor(it){const m=MODELS[it.t];if(!m||!m.ready)return null;const c=m.tpl.clone(true);const HH=(it.h||CAT[it.t].h)/1000;if(MODEL_SRC[it.t].uniform){const k=HH/m.size.y;c.scale.set(k,k,k)}else c.scale.set(it.w/1000/m.size.x,HH/m.size.y,it.d/1000/m.size.z);return c}
 function buildDims(Hm){if(!DIM)return;while(DIM.children.length){const c=DIM.children.pop();c.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.isCSS2DObject&&o.element)o.element.remove()})}
  const Y=Hm+.06,LM=new THREE.LineBasicMaterial({color:0x1f6fd1,depthTest:false,transparent:true}),LMr=new THREE.LineBasicMaterial({color:0xc8371e,depthTest:false,transparent:true});
